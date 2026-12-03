@@ -15,6 +15,10 @@ liczników i ograniczenia historyczne API trzeba sprawdzić w praktyce.
 ## Instalacja
 
 **Aktualizacja do 0.0.8:** zainstaluj wydanie i uruchom ponownie cały Home Assistant.
+W opcjach integracji włącz **Automatycznie czyść historię stanów liczników
+po zapisie statystyk**. To wymagany krok dla poprawnego wykresu otwieranego
+z encji, również przy aktualizacji już działającej integracji. Opcja jest
+w kodzie domyślnie wyłączona, więc trzeba zaznaczyć ją samodzielnie.
 Jeśli wykluczenia obu sensorów w Recorderze zostały już ustawione, nie trzeba
 ich zmieniać. Przy pierwszej instalacji lub aktualizacji ze starszych wersji
 wykonaj [jednorazowe ustawienie Recordera](#jednorazowe-ustawienie-recordera).
@@ -44,11 +48,22 @@ Rozpakuj plik `tauron_virtual_meter-0.0.8.zip`, a następnie:
 3. W Ustawienia → Urządzenia i usługi → Dodaj integrację wybierz **Tauron Virtual Meter**.
 4. Zaloguj się kontem **eLicznik**, wybierz licznik oraz zakres przeszukiwania.
    Dla kolejnych liczników dodaj osobne wpisy integracji.
-5. W urządzeniu integracji sprawdź identyfikatory obu sensorów i dodaj je do
+5. Włącz **Automatycznie czyść historię stanów liczników po zapisie statystyk**.
+   Opcja jest dostępna przy konfiguracji licznika oraz później w opcjach integracji
+   w Ustawienia → Urządzenia i usługi → Tauron Virtual Meter. Jest domyślnie
+   wyłączona; trzeba ją włączyć dla poprawnego wykresu otwieranego z encji.
+   [Opis działania czyszczenia](#automatyczne-czyszczenie-historii-stanów).
+6. W urządzeniu integracji sprawdź identyfikatory obu sensorów i dodaj je do
    `recorder.exclude.entities` zgodnie z [instrukcją poniżej](#jednorazowe-ustawienie-recordera).
    Ten krok jest wymagany także przy pierwszej instalacji.
-6. Uruchom ponownie cały Home Assistant i sprawdź w atrybutach obu sensorów:
-   `recorder_exclusion_required: false` oraz `state_class: total`.
+7. Uruchom ponownie cały Home Assistant i sprawdź w atrybutach obu sensorów:
+   `recorder_exclusion_required: false`, `state_class: total` oraz
+   `auto_clean_state_history: true`.
+8. Poczekaj na zakończenie importu i czyszczenia, następnie odśwież wykres encji.
+   `state_history_cleanup_last_requested` powinien zawierać czas zlecenia
+   czyszczenia, a `state_history_cleanup_error` powinien mieć wartość `null`.
+   Zlecone czyszczenie wykonuje się asynchronicznie, więc efekt nie musi być
+   widoczny natychmiast po zapisaniu opcji.
 
 Wymagany jest współczesny Home Assistant z `recorder`, interfejsem
 `async_import_statistics` oraz metadanymi `mean_type`/`unit_class`.
@@ -211,11 +226,19 @@ nie jest potrzebne.
 
 ### Automatyczne czyszczenie historii stanów
 
-Od wersji 0.0.6 opcja **Automatycznie czyść historię stanów liczników
-po zapisie statystyk** może usunąć ślady pierwszego importu i zapobiegać mieszaniu
-opóźnionych odczytów z czasem ich pobrania. Włącz ją w opcjach integracji.
-Domyślnie jest wyłączona: usuwa całą zwykłą historię zmian stanu wyłącznie
-liczników poboru i oddania tego wpisu integracji. Statystyki godzinowe i pliki
+**Włącz tę opcję zarówno przy świeżej instalacji, jak i w już działającej
+integracji, aby wykres otwierany z encji pokazywał importowane statystyki.**
+W Ustawienia → Urządzenia i usługi → Tauron Virtual Meter otwórz opcje,
+zaznacz **Automatycznie czyść historię stanów liczników po zapisie statystyk**
+i zapisz ustawienia.
+
+Samo wykluczenie sensorów w Recorderze nie usuwa wcześniejszych stanów. Mogą one
+przesłaniać poprawne statystyki godzinowe: wykres pozostaje wtedy płaski lub
+pokazuje ślady importu, mimo że `last_successful_sync` i `last_measurement_end`
+są aktualne. Czyszczenie usuwa tę zwykłą historię stanów.
+
+Opcja jest dostępna od 0.0.6 i domyślnie wyłączona: usuwa całą zwykłą historię
+zmian stanu wyłącznie liczników poboru i oddania tego wpisu integracji. Statystyki godzinowe i pliki
 archiwum pozostają zachowane. Po włączeniu wykonuje się po zakończonym imporcie,
 przy uruchomieniu już zsynchronizowanej integracji i po kolejnych synchronizacjach.
 
@@ -236,7 +259,7 @@ wartości ich nie dubluje; korekty powodują ponowne przeliczenie sum.
 
 Bez wykluczenia w Recorderze zwykła Historia rejestruje nowy stan dopiero w chwili
 pobrania i może połączyć te stany z zaimportowanymi statystykami. Wymagane
-wykluczenie zapobiega dopisywaniu kolejnych takich stanów; opcjonalne czyszczenie
+wykluczenie zapobiega dopisywaniu kolejnych takich stanów; włączone czyszczenie
 usuwa dawne ślady importu. Karta `statistics-graph` z okresem `hour` czyta
 zaimportowane statystyki. Dla tych sensorów nie ma automatycznie tworzonych
 statystyk pięciominutowych.
